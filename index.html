@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Movie Ticketing</title>
+<style>
+body {
+    margin: 20;
+    font-family: 'Roboto', sans-serif;
+    background: linear-gradient(to right, black, red, black);
+    color: white;
+}
+/* NAVBAR */
+.navbar {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    background: white;
+    padding: 30px 60px;
+    font-size: 30px;
+    font-weight: bold;
+    color: white;
+    display: flex;
+}
+
+/* CONTAINER */
+.container {
+    max-width: 1100px;
+    margin: auto;
+    padding: 100px;
+}
+
+/* MOVIES ROW */
+.movies {
+    display: flex;
+    overflow-x: auto;
+    gap: 50px;
+    padding-button: 10px;
+}
+
+/* MOVIE CARD */
+.movie {
+    min-width: 220px;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.movie img {
+    width: 220px;
+    height: 290px;
+    border-radius: 20px;
+}
+
+.movie:hover {
+    transform: scale(1.08);
+    box-shadow:0 0 15px rgba(229, 9, 20, 0.6);
+}
+
+.movie.selected {
+    border: 3px solid white;
+}
+
+/* SEATS */
+.seats {
+    margin-top: 20px;
+}
+
+.row {
+    margin: 5px;
+}
+
+.seat {
+    width: 40px;
+    height: 40px;
+    background: #444;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 5px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+
+.seat:hover {
+    background: #666;
+}
+
+.seat.selected {
+    background: green;
+}
+
+.seat.booked {
+    background: #222;
+    cursor: not-allowed;
+}
+
+/* INPUT + BUTTON */
+input {
+    padding: 10px;
+    margin-top: 20px;
+    width: 220px;
+    border-radius: 6px;
+    border: none;
+}
+
+button {
+    padding: 10px 25px;
+    margin-top: 15px;
+    background: white;
+    border: black;
+    color: black;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: gray;
+    box-shadow: 0 0 10px rgba(229, 9, 20, 0.7);
+}
+
+/* INFO TEXT */
+h3 {
+    color: #ccc;
+}
+
+/* TICKET POPUP */
+.ticket-popup {
+    background: white;
+    color: black;
+    width: 300px;
+    margin: 20px auto;
+    padding: 20px;
+    border-radius: 10px;
+    display: none;
+    border: 1px solid #e50914;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1> MOVIES TO WATCH</h1>
+
+<div class="movies">
+<div class="movie" onclick="selectMovie('Avengers Endgame', this)">
+<img src="https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg"><p>Avengers</p></div>
+<div class="movie" onclick="selectMovie('Spider-Man No Way Home', this)">
+<img src="https://image.tmdb.org/t/p/w500/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg"><p>Spider-Man</p></div>
+<div class="movie" onclick="selectMovie('Avatar 2', this)">
+<img src="https://image.tmdb.org/t/p/w500/t6HIqrRAclMCA60NsSmeqe9RmNV.jpg"><p>Avatar 2</p></div>
+<div class="movie" onclick="selectMovie('Fast X', this)">
+<img src="https://image.tmdb.org/t/p/w500/fiVW06jE7z9YnO4trhaMEdclSiC.jpg"><p>Fast X</p></div>
+<div class="movie" onclick="selectMovie('The Batman', this)">
+<img src="https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg"><p>The Batman</p></div>
+</div>
+
+<h2> Select Seat</h2>
+<div class="seats" id="seatsContainer"></div>
+<h3 id="seatCount">Available Seats: --</h3>
+<h3 id="priceDisplay">Ticket Price: 0</h3>
+<h3 id="totalDisplay">Total: 0</h3>
+
+<input type="text" id="name" placeholder="Enter your name">
+
+<button onclick="bookTicket()">Book Ticket</button>
+
+<div class="ticket-popup" id="ticketPopup">
+
+<div class="ticket-header">
+    MOVIE TICKET
+</div>
+
+<div class="ticket-body">
+    <p id="ticketName"></p>
+    <p id="ticketMovie"></p>
+    <p id="ticketSeat"></p>
+    <p id="ticketPrice"></p>
+    <p id="ticketDate"></p>
+</div>
+
+<div class="ticket-footer">
+    Enjoy your movie!
+</div>
+
+<button onclick="closeTicket()">Close</button>
+
+</div>
+<script>
+let selectedMovie = "";
+let selectedSeat = "";
+
+let moviePrices = {
+    "Avengers Endgame": 250,
+    "Spider-Man No Way Home": 220,
+    "Avatar 2": 300,
+    "Fast X": 200,
+    "The Batman": 230
+};
+
+// Movie selection
+
+function selectMovie(movie, element){
+    selectedMovie = movie;
+
+    document.querySelectorAll('.movie').forEach(m => m.classList.remove('selected'));
+    element.classList.add('selected');
+
+    selectedSeat = ""; // reset seat
+    document.querySelectorAll('.seat').forEach(s => s.classList.remove('selected'));
+
+    loadBookedSeats(movie); 
+
+document.getElementById("seatsContainer").scrollIntoView({
+    behavior: "smooth"
+});
+
+let price = moviePrices[movie];
+
+document.getElementById("priceDisplay").innerText =
+    "Ticket Price: " + price;
+
+document.getElementById("totalDisplay").innerText =
+    "Total: " + price;
+
+}
+
+// Create seat layout
+let rows = ['A','B','C','D','E'];
+let seatsContainer = document.getElementById('seatsContainer');
+
+rows.forEach(row => {
+    let rowDiv = document.createElement('div');
+    rowDiv.classList.add('row');
+    for(let i=1; i<=6; i++){
+        let seatDiv = document.createElement('div');
+        seatDiv.classList.add('seat');
+        let seatNumber = row+i;
+        seatDiv.innerText = seatNumber;
+        seatDiv.addEventListener('click', function(){
+            if(seatDiv.classList.contains('booked')) return;
+            document.querySelectorAll('.seat').forEach(s => s.classList.remove('selected'));
+            seatDiv.classList.add('selected');
+            selectedSeat = seatNumber;
+
+            if(selectedMovie !== ""){
+    let price = moviePrices[selectedMovie];
+    document.getElementById("totalDisplay").innerText =
+        "Total: " + price;
+}
+
+        });
+        rowDiv.appendChild(seatDiv);
+    }
+    seatsContainer.appendChild(rowDiv);
+});
+
+// Load booked seats
+function loadBookedSeats(movie){
+    fetch('get_seats.php?movie=' + encodeURIComponent(movie))
+    .then(res => res.json())
+    .then(data => {
+
+        let totalSeats = 30;
+        let bookedCount = data.length;
+        let available = totalSeats - bookedCount;
+
+        document.getElementById("seatCount").innerText =
+            "Available Seats: " + available;
+
+        document.querySelectorAll('.seat').forEach(seat => {
+            seat.classList.remove('booked');
+            if(data.includes(seat.innerText)){
+                seat.classList.add('booked');
+            }
+        });
+    });
+}
+// Book ticket (AJAX)
+function bookTicket(){
+    let name = document.getElementById('name').value;
+    if(name==="" || selectedMovie==="" || selectedSeat===""){
+        alert("Complete all fields!");
+        return;
+    }
+    let formData = new FormData();
+    formData.append('name', name);
+    formData.append('movie', selectedMovie);
+    formData.append('seat', selectedSeat);
+
+    fetch('book.php', {method:'POST', body:formData})
+    .then(res => res.text())
+    .then(data => {
+
+    let price = moviePrices[selectedMovie];
+
+document.getElementById('ticketDate').innerText =
+    "Total Paid: " + price;
+        // Show ticket
+        document.getElementById('ticketName').innerText = "Name: "+name;
+        document.getElementById('ticketMovie').innerText = "Movie: "+selectedMovie;
+        document.getElementById('ticketSeat').innerText = "Seat: "+selectedSeat;
+        document.getElementById('ticketDate').innerText = "Date: "+new Date().toLocaleString();
+        document.getElementById('ticketPopup').style.display = "block";
+
+        // Mark seat booked
+        document.querySelectorAll('.seat').forEach(s => {
+            if(s.innerText===selectedSeat) s.classList.add('booked');
+        });
+
+        // Reset selections
+        selectedSeat="";
+        selectedMovie="";
+        document.querySelectorAll('.movie').forEach(m => m.classList.remove('selected'));
+        document.getElementById('name').value="";
+    });
+}
+
+function closeTicket(){
+    document.getElementById('ticketPopup').style.display="none";
+}
+</script>
+
+</body>
+</html>
